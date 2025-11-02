@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sexy Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Roboto&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #232526 0%, #414345 100%);
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Roboto', Arial, sans-serif;
+            color: #fff;
+        }
+        .container {
+            max-width: 420px;
+            margin: 80px auto;
+            background: rgba(30, 30, 30, 0.97);
+            padding: 40px 30px 30px 30px;
+            border-radius: 18px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            text-align: center;
+        }
+        h2 {
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 2em;
+            color: #ffb347;
+            margin-bottom: 1em;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        input[type="number"], select {
+            width: 110px;
+            padding: 12px 10px;
+            margin: 8px 6px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1.1em;
+            background: #232526;
+            color: #fff;
+            box-shadow: 0 2px 8px #2224;
+            outline: none;
+            transition: box-shadow 0.2s;
+        }
+        input[type="number"]:focus, select:focus {
+            box-shadow: 0 4px 16px #ffb34755;
+        }
+        button[type="submit"] {
+            margin-top: 18px;
+            padding: 12px 40px;
+            font-size: 1.1em;
+            font-family: 'Montserrat', Arial, sans-serif;
+            color: #fff;
+            background: linear-gradient(90deg, #ffb347 0%, #ffcc33 100%);
+            border: none;
+            border-radius: 30px;
+            box-shadow: 0 4px 14px 0 rgba(255, 179, 71, 0.3);
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+        }
+        button[type="submit"]:hover {
+            background: linear-gradient(90deg, #ffcc33 0%, #ffb347 100%);
+            transform: translateY(-2px) scale(1.04);
+        }
+        .result {
+            margin-top: 24px;
+            font-size: 1.3em;
+            color: #00e6e6;
+            font-family: 'Montserrat', Arial, sans-serif;
+        }
+        .error {
+            color: #ff4d4d;
+            margin-top: 18px;
+            font-size: 1.1em;
+        }
+        a {
+            color: #ffb347;
+            text-decoration: none;
+            margin-top: 30px;
+            display: inline-block;
+            font-size: 1.1em;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Sexy Calculator</h2>
+        <form method="post">
+            <input type="number" name="num1" step="any" required value="{{ num1 }}">
+            <select name="operator">
+                <option value="+" {% if operator == '+' %}selected{% endif %}>+</option>
+                <option value="-" {% if operator == '-' %}selected{% endif %}>-</option>
+                <option value="*" {% if operator == '*' %}selected{% endif %}>×</option>
+                <option value="/" {% if operator == '/' %}selected{% endif %}>÷</option>
+            </select>
+            <input type="number" name="num2" step="any" required value="{{ num2 }}">
+            <button type="submit">Calculate</button>
+        </form>
+        {% if result is not none %}
+            <div class="result">Result: {{ result }}</div>
+        {% endif %}
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+        <a href="/">&larr; Back to Home</a>
+    </div>
+</body>
+</html>

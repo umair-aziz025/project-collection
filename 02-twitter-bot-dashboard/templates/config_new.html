@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuration - X Automation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a class="navbar-brand" href="/">
+                <i class="fab fa-twitter"></i>
+                X Automation
+            </a>
+            <button class="mobile-menu-toggle" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+            <ul class="navbar-nav" id="navbarNav">
+                <li><a class="nav-link" href="/"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a class="nav-link active" href="/config"><i class="fas fa-cog"></i> Config</a></li>
+                <li><a class="nav-link" href="/logs"><i class="fas fa-file-alt"></i> Logs</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1>Configuration Settings</h1>
+            <p>Configure your Twitter automation bot settings and preferences</p>
+        </div>
+
+        <!-- Configuration Form -->
+        <div class="card">
+            <h2><i class="fas fa-cog"></i> Bot Configuration</h2>
+            
+            <form id="config-form">
+                <!-- Twitter API Settings -->
+                <h3>Twitter API Credentials</h3>
+                <div class="form-group">
+                    <label class="form-label">API Key:</label>
+                    <input type="text" class="form-control" id="api_key" value="{{ config.twitter_api.api_key }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">API Key Secret:</label>
+                    <input type="password" class="form-control" id="api_key_secret" value="{{ config.twitter_api.api_key_secret }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Access Token:</label>
+                    <input type="text" class="form-control" id="access_token" value="{{ config.twitter_api.access_token }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Access Token Secret:</label>
+                    <input type="password" class="form-control" id="access_token_secret" value="{{ config.twitter_api.access_token_secret }}">
+                </div>
+
+                <!-- Automation Settings -->
+                <h3>Automation Settings</h3>
+                <div class="form-group">
+                    <label class="form-label">Search Query:</label>
+                    <input type="text" class="form-control" id="search_query" value="{{ config.automation_settings.search_query }}" placeholder="e.g., #Python OR #WebDev -is:retweet">
+                    <small class="form-text">Use Twitter search syntax. Add '-is:retweet' to exclude retweets.</small>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Action Delay (Min seconds):</label>
+                    <input type="number" class="form-control" id="action_delay_min" value="{{ config.automation_settings.action_delay_min }}" min="1" max="60">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Action Delay (Max seconds):</label>
+                    <input type="number" class="form-control" id="action_delay_max" value="{{ config.automation_settings.action_delay_max }}" min="1" max="120">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Batch Delay (Min seconds):</label>
+                    <input type="number" class="form-control" id="batch_delay_min" value="{{ config.automation_settings.batch_delay_min }}" min="60" max="3600">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Batch Delay (Max seconds):</label>
+                    <input type="number" class="form-control" id="batch_delay_max" value="{{ config.automation_settings.batch_delay_max }}" min="60" max="7200">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Max Results per Batch:</label>
+                    <input type="number" class="form-control" id="max_results_per_batch" value="{{ config.automation_settings.max_results_per_batch }}" min="1" max="100">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="enable_likes" {{ 'checked' if config.automation_settings.enable_likes else '' }}> Enable Likes
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="enable_retweets" {{ 'checked' if config.automation_settings.enable_retweets else '' }}> Enable Retweets
+                    </label>
+                </div>
+
+                <!-- Web App Settings -->
+                <h3>Web Application</h3>
+                <div class="form-group">
+                    <label class="form-label">Host:</label>
+                    <input type="text" class="form-control" id="host" value="{{ config.web_app.host }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Port:</label>
+                    <input type="number" class="form-control" id="port" value="{{ config.web_app.port }}" min="1000" max="65535">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="debug" {{ 'checked' if config.web_app.debug else '' }}> Debug Mode
+                    </label>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="config-actions">
+                    <button type="button" class="btn btn-primary" onclick="saveConfig()">
+                        <i class="fas fa-save"></i> Save Configuration
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="resetConfig()">
+                        <i class="fas fa-undo"></i> Reset to Defaults
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="testConnection()">
+                        <i class="fas fa-wifi"></i> Test Connection
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="messages" class="mt-3"></div>
+    </div>
+
+    <style>
+        .form-text {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+
+        .config-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .config-actions .btn {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        h3 {
+            color: #667eea;
+            margin: 30px 0 20px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        h3:first-of-type {
+            margin-top: 0;
+        }
+
+        .alert {
+            padding: 15px;
+            margin: 15px 0;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            color: #155724;
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+        }
+
+        .alert-danger {
+            color: #721c24;
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+        }
+
+        .alert-info {
+            color: #0c5460;
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+        }
+
+        @media (max-width: 768px) {
+            .config-actions {
+                flex-direction: column;
+            }
+            
+            .config-actions .btn {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+
+    <script>
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const navbarNav = document.getElementById('navbarNav');
+            navbarNav.classList.toggle('active');
+        }
+
+        // Show message
+        function showMessage(message, type = 'success') {
+            const messagesDiv = document.getElementById('messages');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.innerHTML = `<i class="fas fa-${type === 'success' ? 'check' : type === 'danger' ? 'exclamation-triangle' : 'info'}-circle"></i> ${message}`;
+            
+            messagesDiv.innerHTML = '';
+            messagesDiv.appendChild(alertDiv);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+
+        // Save configuration
+        function saveConfig() {
+            const configData = {
+                twitter_api: {
+                    api_key: document.getElementById('api_key').value,
+                    api_key_secret: document.getElementById('api_key_secret').value,
+                    access_token: document.getElementById('access_token').value,
+                    access_token_secret: document.getElementById('access_token_secret').value
+                },
+                automation_settings: {
+                    search_query: document.getElementById('search_query').value,
+                    action_delay_min: parseInt(document.getElementById('action_delay_min').value),
+                    action_delay_max: parseInt(document.getElementById('action_delay_max').value),
+                    batch_delay_min: parseInt(document.getElementById('batch_delay_min').value),
+                    batch_delay_max: parseInt(document.getElementById('batch_delay_max').value),
+                    max_results_per_batch: parseInt(document.getElementById('max_results_per_batch').value),
+                    enable_likes: document.getElementById('enable_likes').checked,
+                    enable_retweets: document.getElementById('enable_retweets').checked
+                },
+                proxy_settings: {
+                    use_paid_proxy: false,
+                    paid_proxy_url: "http://user:password@host:port",
+                    max_proxy_tests: 20,
+                    proxy_timeout: 10
+                },
+                web_app: {
+                    host: document.getElementById('host').value,
+                    port: parseInt(document.getElementById('port').value),
+                    debug: document.getElementById('debug').checked
+                }
+            };
+
+            fetch('/api/config', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(configData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage('Configuration saved successfully!', 'success');
+                } else {
+                    showMessage('Error saving configuration: ' + data.error, 'danger');
+                }
+            })
+            .catch(error => {
+                showMessage('Error saving configuration: ' + error, 'danger');
+            });
+        }
+
+        // Reset configuration
+        function resetConfig() {
+            if (confirm('Are you sure you want to reset all settings to defaults? This cannot be undone.')) {
+                fetch('/api/config/reset', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showMessage('Configuration reset to defaults. Page will reload in 2 seconds.', 'info');
+                        setTimeout(() => {
+                            location.reload();
+                        }, 2000);
+                    } else {
+                        showMessage('Error resetting configuration: ' + data.error, 'danger');
+                    }
+                })
+                .catch(error => {
+                    showMessage('Error resetting configuration: ' + error, 'danger');
+                });
+            }
+        }
+
+        // Test connection
+        function testConnection() {
+            showMessage('Testing Twitter API connection...', 'info');
+            
+            fetch('/api/test-connection', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage(`Connection successful! Authenticated as @${data.username}`, 'success');
+                } else {
+                    showMessage('Connection failed: ' + data.error, 'danger');
+                }
+            })
+            .catch(error => {
+                showMessage('Connection test failed: ' + error, 'danger');
+            });
+        }
+
+        // Validate form on input
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('config-form');
+            const inputs = form.querySelectorAll('input[type="number"]');
+            
+            inputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    const min = parseInt(this.min);
+                    const max = parseInt(this.max);
+                    const value = parseInt(this.value);
+                    
+                    if (value < min) this.value = min;
+                    if (value > max) this.value = max;
+                });
+            });
+        });
+    </script>
+</body>
+</html>

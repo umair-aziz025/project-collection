@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs - Twitter Automation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            padding-top: 2rem;
+        }
+        .logs-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        .section-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            margin: -1.5rem -1.5rem 1.5rem -1.5rem;
+            padding: 1rem 1.5rem;
+            border-radius: 15px 15px 0 0;
+        }
+        .log-content {
+            background: #1e1e1e;
+            color: #f8f8f2;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .log-file-item {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+        .log-file-item:hover {
+            background-color: rgba(102, 126, 234, 0.1);
+            transform: translateX(5px);
+        }
+        .log-file-item.active {
+            background-color: rgba(102, 126, 234, 0.2);
+            border-left: 4px solid #667eea;
+        }
+        .navbar {
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(10px);
+        }
+        .navbar-brand, .nav-link {
+            color: white !important;
+        }
+        .btn-outline-primary {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        .btn-outline-primary:hover {
+            background-color: #667eea;
+            border-color: #667eea;
+        }
+        .loading-spinner {
+            display: none;
+        }
+        .log-success { color: #50fa7b; }
+        .log-error { color: #ff5555; }
+        .log-warning { color: #f1fa8c; }
+        .log-info { color: #8be9fd; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fab fa-twitter"></i> Twitter Automation
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">Dashboard</a>
+                <a class="nav-link" href="/config">Config</a>
+                <a class="nav-link active" href="/logs">Logs</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row">
+            <!-- Log Files List -->
+            <div class="col-lg-4">
+                <div class="logs-card p-3 mb-3">
+                    <h5><i class="fas fa-file-alt"></i> Log Files</h5>
+                    <div id="logFilesList">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading log files...</p>
+                        </div>
+                    </div>
+                    <button class="btn btn-outline-primary btn-sm mt-2" onclick="refreshLogsList()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Log Content -->
+            <div class="col-lg-8">
+                <div class="logs-card p-3">
+                    <div class="section-header">
+                        <h4 class="mb-0"><i class="fas fa-terminal"></i> Log Content</h4>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span id="selectedLogFile" class="text-muted">Select a log file to view content</span>
+                            <div>
+                                <button class="btn btn-outline-primary btn-sm" onclick="refreshLogContent()" id="refreshBtn" disabled>
+                                    <i class="fas fa-sync-alt"></i> Refresh
+                                </button>
+                                <button class="btn btn-outline-success btn-sm" onclick="autoRefreshToggle()" id="autoRefreshBtn">
+                                    <i class="fas fa-play"></i> Auto Refresh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="log-content p-3" id="logContent">
+                        <div class="text-center text-muted">
+                            <i class="fas fa-file-alt fa-3x mb-3"></i>
+                            <p>Select a log file from the left panel to view its content</p>
+                        </div>
+                    </div>
+
+                    <div class="loading-spinner text-center mt-3" id="loadingSpinner">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentLogFile = null;
+        let autoRefreshInterval = null;
+        let isAutoRefresh = false;
+
+        // Load log files on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadLogFiles();
+        });
+
+        async function loadLogFiles() {
+            try {
+                const response = await fetch('/api/logs');
+                const data = await response.json();
+                
+                const logFilesList = document.getElementById('logFilesList');
+                
+                if (data.logs && data.logs.length > 0) {
+                    logFilesList.innerHTML = data.logs.map(log => `
+                        <div class="log-file-item p-2" onclick="selectLogFile('${log.filename}')">
+                            <div class="fw-bold">${log.filename}</div>
+                            <small class="text-muted">
+                                <i class="fas fa-clock"></i> ${log.modified} 
+                                <span class="ms-2"><i class="fas fa-file"></i> ${log.size}</span>
+                            </small>
+                        </div>
+                    `).join('');
+                } else {
+                    logFilesList.innerHTML = `
+                        <div class="text-center text-muted">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <p class="mt-2">No log files found</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading log files:', error);
+                document.getElementById('logFilesList').innerHTML = `
+                    <div class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p class="mt-2">Error loading log files</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function selectLogFile(filename) {
+            // Remove active class from all items
+            document.querySelectorAll('.log-file-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Add active class to selected item
+            event.target.closest('.log-file-item').classList.add('active');
+            
+            currentLogFile = filename;
+            document.getElementById('selectedLogFile').textContent = filename;
+            document.getElementById('refreshBtn').disabled = false;
+            
+            await loadLogContent(filename);
+        }
+
+        async function loadLogContent(filename) {
+            if (!filename) return;
+            
+            document.getElementById('loadingSpinner').style.display = 'block';
+            
+            try {
+                const response = await fetch(`/api/logs/${filename}`);
+                const data = await response.json();
+                
+                if (data.content) {
+                    // Format log content with colors
+                    const formattedContent = formatLogContent(data.content);
+                    document.getElementById('logContent').innerHTML = formattedContent;
+                    
+                    // Auto-scroll to bottom
+                    const logContentDiv = document.getElementById('logContent');
+                    logContentDiv.scrollTop = logContentDiv.scrollHeight;
+                } else {
+                    document.getElementById('logContent').innerHTML = `
+                        <div class="text-center text-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <p class="mt-2">Error: ${data.error || 'Could not load log content'}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading log content:', error);
+                document.getElementById('logContent').innerHTML = `
+                    <div class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p class="mt-2">Error loading log content</p>
+                    </div>
+                `;
+            } finally {
+                document.getElementById('loadingSpinner').style.display = 'none';
+            }
+        }
+
+        function formatLogContent(content) {
+            return content
+                .replace(/SUCCESS[^\\n]*/g, '<span class="log-success">$&</span>')
+                .replace(/ERROR[^\\n]*/g, '<span class="log-error">$&</span>')
+                .replace(/WARNING[^\\n]*/g, '<span class="log-warning">$&</span>')
+                .replace(/INFO[^\\n]*/g, '<span class="log-info">$&</span>')
+                .replace(/FAILED[^\\n]*/g, '<span class="log-error">$&</span>')
+                .replace(/OK[^\\n]*/g, '<span class="log-success">$&</span>');
+        }
+
+        function refreshLogsList() {
+            loadLogFiles();
+        }
+
+        function refreshLogContent() {
+            if (currentLogFile) {
+                loadLogContent(currentLogFile);
+            }
+        }
+
+        function autoRefreshToggle() {
+            const btn = document.getElementById('autoRefreshBtn');
+            
+            if (isAutoRefresh) {
+                // Stop auto refresh
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                isAutoRefresh = false;
+                btn.innerHTML = '<i class="fas fa-play"></i> Auto Refresh';
+                btn.classList.remove('btn-outline-danger');
+                btn.classList.add('btn-outline-success');
+            } else {
+                // Start auto refresh
+                if (currentLogFile) {
+                    autoRefreshInterval = setInterval(() => {
+                        loadLogContent(currentLogFile);
+                    }, 5000); // Refresh every 5 seconds
+                    
+                    isAutoRefresh = true;
+                    btn.innerHTML = '<i class="fas fa-stop"></i> Stop Auto Refresh';
+                    btn.classList.remove('btn-outline-success');
+                    btn.classList.add('btn-outline-danger');
+                } else {
+                    alert('Please select a log file first');
+                }
+            }
+        }
+
+        // Clean up interval on page unload
+        window.addEventListener('beforeunload', function() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>

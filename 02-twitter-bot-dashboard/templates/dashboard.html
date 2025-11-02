@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X (Twitter) Automation Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a class="navbar-brand" href="/">
+                <i class="fab fa-twitter"></i>
+                X Automation
+            </a>
+            <button class="mobile-menu-toggle" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+            <ul class="navbar-nav" id="navbarNav">
+                <li><a class="nav-link active" href="/"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a class="nav-link" href="/config"><i class="fas fa-cog"></i> Config</a></li>
+                <li><a class="nav-link" href="/logs"><i class="fas fa-file-alt"></i> Logs</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1>X (Twitter) Automation Dashboard</h1>
+            <p>Monitor and control your Twitter automation bot with real-time statistics and logs</p>
+        </div>
+
+        <!-- Bot Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-number" id="likes-count">0</span>
+                <div class="stat-label">Total Likes</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="retweets-count">0</span>
+                <div class="stat-label">Total Retweets</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="tweets-processed">0</span>
+                <div class="stat-label">Tweets Processed</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="errors-count">0</span>
+                <div class="stat-label">Errors</div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div class="dashboard">
+            <!-- Control Panel -->
+            <div class="card">
+                <h2><i class="fas fa-robot"></i> Bot Control</h2>
+                <div class="status-section">
+                    <p>Status: <span class="status" id="bot-status">Stopped</span></p>
+                    <p>Current Action: <span id="current-action">None</span></p>
+                    <p>Uptime: <span id="uptime">0s</span></p>
+                </div>
+                <div class="control-buttons">
+                    <button class="btn btn-success" id="start-bot" onclick="startBot()">
+                        <i class="fas fa-play"></i> Start Bot
+                    </button>
+                    <button class="btn btn-info" id="demo-bot" onclick="startDemoBot()">
+                        <i class="fas fa-cog"></i> Demo Mode
+                    </button>
+                    <button class="btn btn-danger" id="stop-bot" onclick="stopBot()" disabled>
+                        <i class="fas fa-stop"></i> Stop Bot
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Settings -->
+            <div class="card">
+                <h2><i class="fas fa-sliders-h"></i> Quick Settings</h2>
+                <div class="form-group">
+                    <label class="form-label">Search Query:</label>
+                    <input type="text" class="form-control" id="search-query" value="">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="enable-likes" checked> Enable Likes
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">
+                        <input type="checkbox" id="enable-retweets" checked> Enable Retweets
+                    </label>
+                </div>
+                <button class="btn btn-primary" onclick="updateSettings()">
+                    <i class="fas fa-save"></i> Update Settings
+                </button>
+            </div>
+        </div>
+
+        <!-- Live Activity Log -->
+        <div class="card">
+            <h2><i class="fas fa-terminal"></i> Live Activity</h2>
+            <div class="log-container" id="activity-log">
+                <div class="log-line">Bot is ready. Click "Start Bot" to begin automation...</div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .status-section {
+            margin-bottom: 20px;
+        }
+
+        .status-section p {
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .control-buttons .btn {
+            flex: 1;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .control-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+
+    <script>
+        let statusInterval;
+
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const navbarNav = document.getElementById('navbarNav');
+            navbarNav.classList.toggle('active');
+        }
+
+        // Start bot
+        function startBot() {
+            const config = {
+                search_query: document.getElementById('search-query').value,
+                enable_likes: document.getElementById('enable-likes').checked,
+                enable_retweets: document.getElementById('enable-retweets').checked
+            };
+            
+            fetch('/api/start', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(config)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addLogEntry('Bot started successfully!', 'success');
+                } else {
+                    addLogEntry('Error starting bot: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                addLogEntry('Error starting bot: ' + error, 'error');
+            });
+        }
+
+        // Start demo bot
+        function startDemoBot() {
+            const config = {
+                demo_mode: true,
+                search_query: document.getElementById('search-query').value,
+                enable_likes: document.getElementById('enable-likes').checked,
+                enable_retweets: document.getElementById('enable-retweets').checked
+            };
+            
+            fetch('/api/start', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(config)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addLogEntry(data.message, 'info');
+                } else {
+                    addLogEntry('Error starting demo bot: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                addLogEntry('Error starting demo bot: ' + error, 'error');
+            });
+        }
+
+        // Stop bot
+        function stopBot() {
+            fetch('/api/stop', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addLogEntry('Bot stopped successfully!', 'success');
+                } else {
+                    addLogEntry('Error stopping bot: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                addLogEntry('Error stopping bot: ' + error, 'error');
+            });
+        }
+
+        // Update settings
+        function updateSettings() {
+            const settings = {
+                search_query: document.getElementById('search-query').value,
+                enable_likes: document.getElementById('enable-likes').checked,
+                enable_retweets: document.getElementById('enable-retweets').checked
+            };
+            
+            addLogEntry('Settings updated successfully!', 'info');
+        }
+
+        // Update status
+        function updateStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    // Update statistics
+                    document.getElementById('likes-count').textContent = data.stats.likes_count;
+                    document.getElementById('retweets-count').textContent = data.stats.retweets_count;
+                    document.getElementById('tweets-processed').textContent = data.stats.tweets_processed;
+                    document.getElementById('errors-count').textContent = data.stats.errors_count;
+                    
+                    // Update status
+                    const statusElement = document.getElementById('bot-status');
+                    const startBtn = document.getElementById('start-bot');
+                    const stopBtn = document.getElementById('stop-bot');
+                    
+                    if (data.running) {
+                        statusElement.textContent = 'Running';
+                        statusElement.className = 'status running';
+                        startBtn.disabled = true;
+                        stopBtn.disabled = false;
+                    } else {
+                        statusElement.textContent = 'Stopped';
+                        statusElement.className = 'status stopped';
+                        startBtn.disabled = false;
+                        stopBtn.disabled = true;
+                    }
+                    
+                    // Update current action
+                    document.getElementById('current-action').textContent = data.stats.current_status || 'None';
+                    
+                    // Update uptime
+                    if (data.stats.start_time) {
+                        const startTime = new Date(data.stats.start_time);
+                        const now = new Date();
+                        const uptimeSeconds = Math.floor((now - startTime) / 1000);
+                        if (uptimeSeconds >= 0) {
+                            document.getElementById('uptime').textContent = formatTime(uptimeSeconds);
+                        } else {
+                            document.getElementById('uptime').textContent = '0s';
+                        }
+                    } else {
+                        document.getElementById('uptime').textContent = '0s';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching status:', error);
+                });
+        }
+
+        // Format time
+        function formatTime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            if (hours > 0) {
+                return `${hours}h ${minutes}m ${secs}s`;
+            } else if (minutes > 0) {
+                return `${minutes}m ${secs}s`;
+            } else {
+                return `${secs}s`;
+            }
+        }
+
+        // Add log entry
+        function addLogEntry(message, type = 'info') {
+            const logContainer = document.getElementById('activity-log');
+            const timestamp = new Date().toLocaleTimeString();
+            const logLine = document.createElement('div');
+            logLine.className = 'log-line';
+            
+            let color = '#00ff00';
+            if (type === 'error') color = '#ff6b6b';
+            if (type === 'success') color = '#28a745';
+            if (type === 'warning') color = '#ffc107';
+            
+            logLine.style.color = color;
+            logLine.textContent = `[${timestamp}] ${message}`;
+            
+            logContainer.appendChild(logLine);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            // Keep only last 100 entries
+            while (logContainer.children.length > 100) {
+                logContainer.removeChild(logContainer.firstChild);
+            }
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load configuration
+            fetch('/api/config')
+                .then(response => response.json())
+                .then(config => {
+                    document.getElementById('search-query').value = config.search_query || '#Pakistan OR #Urdu -is:retweet';
+                    document.getElementById('enable-likes').checked = config.enable_likes !== false;
+                    document.getElementById('enable-retweets').checked = config.enable_retweets !== false;
+                })
+                .catch(error => {
+                    console.error('Error loading config:', error);
+                });
+            
+            // Start status updates
+            updateStatus();
+            statusInterval = setInterval(updateStatus, 2000);
+            
+            addLogEntry('Dashboard loaded. Ready for automation!', 'info');
+        });
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', function() {
+            if (statusInterval) {
+                clearInterval(statusInterval);
+            }
+        });
+    </script>
+</body>
+</html>

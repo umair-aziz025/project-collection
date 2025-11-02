@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome | Modern Flask Site</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Roboto&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #232526 0%, #414345 100%);
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Roboto', Arial, sans-serif;
+            color: #fff;
+        }
+        .container {
+            max-width: 500px;
+            margin: 80px auto;
+            background: rgba(30, 30, 30, 0.95);
+            padding: 40px 30px 30px 30px;
+            border-radius: 18px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            text-align: center;
+        }
+        h1 {
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 2.5em;
+            margin-bottom: 0.2em;
+            letter-spacing: 2px;
+            color: #ffb347;
+        }
+        p {
+            color: #e0e0e0;
+            font-size: 1.1em;
+        }
+        .btn {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-family: 'Montserrat', Arial, sans-serif;
+            color: #fff;
+            background: linear-gradient(90deg, #ffb347 0%, #ffcc33 100%);
+            border: none;
+            border-radius: 30px;
+            box-shadow: 0 4px 14px 0 rgba(255, 179, 71, 0.3);
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.3s, transform 0.2s;
+        }
+        .btn:hover {
+            background: linear-gradient(90deg, #ffcc33 0%, #ffb347 100%);
+            transform: translateY(-2px) scale(1.04);
+        }
+        .footer {
+            margin-top: 40px;
+            color: #aaa;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 Welcome to Your Modern Flask Site!</h1>
+        <p>Experience a stylish Python-powered web app.<br>Try the sexy calculator or add your own cool features.</p>
+        <a href="/calculator" class="btn">Open Calculator</a>
+        <div class="footer">&copy; 2025 Flask Web Demo</div>
+    </div>
+</body>
+</html>

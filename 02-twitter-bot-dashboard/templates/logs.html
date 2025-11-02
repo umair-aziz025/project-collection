@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs - X Automation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/styles.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a class="navbar-brand" href="/">
+                <i class="fab fa-twitter"></i>
+                X Automation
+            </a>
+            <button class="mobile-menu-toggle" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+            <ul class="navbar-nav" id="navbarNav">
+                <li><a class="nav-link" href="/"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a class="nav-link" href="/config"><i class="fas fa-cog"></i> Config</a></li>
+                <li><a class="nav-link active" href="/logs"><i class="fas fa-file-alt"></i> Logs</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1>System Logs</h1>
+            <p>View real-time logs and system activity for debugging and monitoring</p>
+        </div>
+
+        <!-- Log Controls -->
+        <div class="card">
+            <h2><i class="fas fa-sliders-h"></i> Log Controls</h2>
+            <div class="log-controls">
+                <div class="control-group">
+                    <label class="form-label">Log Level:</label>
+                    <select class="form-control" id="log-level">
+                        <option value="all">All Levels</option>
+                        <option value="info">Info</option>
+                        <option value="warning">Warning</option>
+                        <option value="error">Error</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label class="form-label">Auto-refresh:</label>
+                    <label class="form-label">
+                        <input type="checkbox" id="auto-refresh" checked> Enable
+                    </label>
+                </div>
+                <div class="control-buttons">
+                    <button class="btn btn-primary" onclick="refreshLogs()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearLogs()">
+                        <i class="fas fa-trash"></i> Clear Display
+                    </button>
+                    <button class="btn btn-success" onclick="downloadLogs()">
+                        <i class="fas fa-download"></i> Download
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Log Display -->
+        <div class="card">
+            <h2><i class="fas fa-terminal"></i> Live Log Stream</h2>
+            <div class="log-viewer">
+                <div class="log-container" id="log-container">
+                    <div class="log-line">Loading logs...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-number" id="total-entries">0</span>
+                <div class="stat-label">Total Entries</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="error-count">0</span>
+                <div class="stat-label">Errors</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="warning-count">0</span>
+                <div class="stat-label">Warnings</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="info-count">0</span>
+                <div class="stat-label">Info Messages</div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .log-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 2fr;
+            gap: 20px;
+            align-items: end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .log-viewer {
+            position: relative;
+        }
+
+        .log-container {
+            height: 500px;
+            background: #1a1a1a;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: #00ff00;
+            border: 2px solid #333;
+        }
+
+        .log-line {
+            margin-bottom: 4px;
+            word-wrap: break-word;
+            padding: 2px 0;
+            border-left: 3px solid transparent;
+            padding-left: 8px;
+        }
+
+        .log-line.error {
+            color: #ff6b6b;
+            border-left-color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        .log-line.warning {
+            color: #ffc107;
+            border-left-color: #ffc107;
+            background: rgba(255, 193, 7, 0.1);
+        }
+
+        .log-line.info {
+            color: #17a2b8;
+            border-left-color: #17a2b8;
+            background: rgba(23, 162, 184, 0.1);
+        }
+
+        .log-line.success {
+            color: #28a745;
+            border-left-color: #28a745;
+            background: rgba(40, 167, 69, 0.1);
+        }
+
+        .log-line:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .log-controls {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .control-buttons {
+                flex-direction: column;
+            }
+            
+            .log-container {
+                height: 400px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+
+    <script>
+        let refreshInterval;
+        let logData = [];
+
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const navbarNav = document.getElementById('navbarNav');
+            navbarNav.classList.toggle('active');
+        }
+
+        // Refresh logs
+        function refreshLogs() {
+            fetch('/api/logs')
+                .then(response => response.json())
+                .then(data => {
+                    logData = data.logs || [];
+                    updateLogDisplay();
+                    updateStatistics();
+                })
+                .catch(error => {
+                    console.error('Error fetching logs:', error);
+                    addLogLine('Error fetching logs: ' + error, 'error');
+                });
+        }
+
+        // Update log display
+        function updateLogDisplay() {
+            const container = document.getElementById('log-container');
+            const selectedLevel = document.getElementById('log-level').value;
+            
+            container.innerHTML = '';
+            
+            let filteredLogs = logData;
+            if (selectedLevel !== 'all') {
+                filteredLogs = logData.filter(log => log.level === selectedLevel);
+            }
+            
+            if (filteredLogs.length === 0) {
+                container.innerHTML = '<div class="log-line">No logs available...</div>';
+                return;
+            }
+            
+            filteredLogs.forEach(log => {
+                const logLine = document.createElement('div');
+                logLine.className = `log-line ${log.level}`;
+                logLine.textContent = `[${log.timestamp}] ${log.level.toUpperCase()}: ${log.message}`;
+                container.appendChild(logLine);
+            });
+            
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Update statistics
+        function updateStatistics() {
+            const stats = {
+                total: logData.length,
+                error: logData.filter(log => log.level === 'error').length,
+                warning: logData.filter(log => log.level === 'warning').length,
+                info: logData.filter(log => log.level === 'info').length
+            };
+            
+            document.getElementById('total-entries').textContent = stats.total;
+            document.getElementById('error-count').textContent = stats.error;
+            document.getElementById('warning-count').textContent = stats.warning;
+            document.getElementById('info-count').textContent = stats.info;
+        }
+
+        // Clear logs display
+        function clearLogs() {
+            if (confirm('Clear the log display? This will only clear the display, not the actual log files.')) {
+                document.getElementById('log-container').innerHTML = '<div class="log-line">Log display cleared...</div>';
+                logData = [];
+                updateStatistics();
+            }
+        }
+
+        // Download logs
+        function downloadLogs() {
+            const selectedLevel = document.getElementById('log-level').value;
+            let filteredLogs = logData;
+            
+            if (selectedLevel !== 'all') {
+                filteredLogs = logData.filter(log => log.level === selectedLevel);
+            }
+            
+            const logText = filteredLogs.map(log => 
+                `[${log.timestamp}] ${log.level.toUpperCase()}: ${log.message}`
+            ).join('\n');
+            
+            const blob = new Blob([logText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `x-automation-logs-${new Date().toISOString().split('T')[0]}.txt`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Add log line (for real-time updates)
+        function addLogLine(message, level = 'info') {
+            const container = document.getElementById('log-container');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            const logEntry = {
+                timestamp: timestamp,
+                level: level,
+                message: message
+            };
+            
+            logData.push(logEntry);
+            
+            // Keep only last 1000 entries
+            if (logData.length > 1000) {
+                logData = logData.slice(-1000);
+            }
+            
+            updateLogDisplay();
+            updateStatistics();
+        }
+
+        // Auto-refresh toggle
+        function toggleAutoRefresh() {
+            const autoRefresh = document.getElementById('auto-refresh').checked;
+            
+            if (autoRefresh) {
+                refreshInterval = setInterval(refreshLogs, 3000);
+                addLogLine('Auto-refresh enabled', 'info');
+            } else {
+                clearInterval(refreshInterval);
+                addLogLine('Auto-refresh disabled', 'info');
+            }
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initial log load
+            refreshLogs();
+            
+            // Set up auto-refresh
+            refreshInterval = setInterval(refreshLogs, 3000);
+            
+            // Event listeners
+            document.getElementById('log-level').addEventListener('change', updateLogDisplay);
+            document.getElementById('auto-refresh').addEventListener('change', toggleAutoRefresh);
+            
+            addLogLine('Log viewer initialized', 'info');
+        });
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', function() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>
